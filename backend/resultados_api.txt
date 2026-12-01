@@ -1,0 +1,18 @@
+
+POCAR - PRUEBAS FUNCIONALES DE LA API
+------------------------------------------------------------------
+OK    Estado del servicio                   HTTP 200
+OK    Imagen valida                         HTTP 200, 1 deteccion(es)
+OK    Imagen sin baches (gris)              HTTP 200, lista vacia
+OK    Archivo que no es imagen              HTTP 400 (esperado 400)
+OK    Archivo mayor de 10 MB                HTTP 413 (esperado 413)
+OK    Umbral fuera de rango                 HTTP 422 (esperado 422)
+OK    Retroalimentacion valida              HTTP 201 (esperado 201)
+OK    Retroalimentacion valor invalido      HTTP 422 (esperado 422)
+OK    Retroalimentacion sin prediccion      HTTP 404 (esperado 404)
+------------------------------------------------------------------
+
+TIEMPO DE RESPUESTA DE LA API (50 imagenes, una por una)
+Mediana: 38.8 ms | p95: 58.8 ms
+OK    Carga: 50 envios, 10 a la vez         errores 0, 23.5 imagenes/s
+Pruebas fallidas: 0

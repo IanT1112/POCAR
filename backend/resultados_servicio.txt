@@ -1,0 +1,10 @@
+
+POCAR - REPORTE DEL SERVICIO
+--------------------------------------------------
+Predicciones registradas : 519
+Inferencia mediana       : 19.4 ms
+Inferencia p95           : 80.6 ms
+Sin detecciones          : 32.2%
+Confianza media          : 0.486
+Retroalimentacion        : correcto=5
+--------------------------------------------------

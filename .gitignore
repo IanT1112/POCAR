@@ -8,3 +8,5 @@ ml/models/*.pt
 
 .vscode/
 .env
+
+backend/*.db

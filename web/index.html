@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POCAR - Detector de baches</title>
+<style>
+  :root { --tinta:#1c2126; --gris:#667078; --linea:#d8dde0; --fondo:#f3f5f5; --marca:#f2b705; }
+  * { box-sizing:border-box }
+  body { margin:0; font:16px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--tinta); background:var(--fondo) }
+  header { background:var(--tinta); color:#fff; padding:18px 24px; border-bottom:5px solid var(--marca) }
+  header h1 { margin:0; font-size:24px } header p { margin:0; color:#c5ccd1 }
+  main { max-width:1080px; margin:24px auto; padding:0 20px; display:grid; grid-template-columns:280px 1fr; gap:24px }
+  @media (max-width:760px) { main { grid-template-columns:1fr } }
+  section { background:#fff; border:1px solid var(--linea); border-radius:8px; padding:18px; min-width:0 }
+  label { display:block; font-weight:600; margin-bottom:6px }
+  input { width:100%; margin-bottom:16px }
+  button { font:inherit; padding:9px 14px; border-radius:6px; border:1px solid var(--linea); background:#fff; cursor:pointer }
+  button:hover:not(:disabled) { border-color:var(--tinta) } button:disabled { opacity:.5; cursor:default }
+  #detectar { width:100%; background:var(--marca); border-color:var(--marca); font-weight:700 }
+  canvas { max-width:100%; display:block; margin:0 auto; border-radius:4px }
+  #resumen { font-size:20px; font-weight:700; margin:0 0 4px } #detalle,.nota { color:var(--gris); font-size:14px; margin:0 0 12px }
+  .nota { margin:16px 0 0 } #valorar { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px } [hidden] { display:none !important }
+</style>
+</head>
+<body>
+<header><h1>POCAR</h1><p>Detección de baches en imágenes de vías</p></header>
+<main>
+  <section>
+    <label for="archivo">Imagen de la vía</label>
+    <input id="archivo" type="file" accept="image/*">
+    <label for="umbral">Confianza mínima: <span id="valor">0.324</span></label>
+    <input id="umbral" type="range" min="0.05" max="0.95" step="0.001" value="0.324">
+    <button id="detectar" disabled>Detectar baches</button>
+    <p class="nota">Herramienta de apoyo. Que no aparezca una detección no significa que no haya baches. Las imágenes no se guardan.</p>
+  </section>
+  <section aria-live="polite">
+    <p id="resumen">Elige una imagen para comenzar</p>
+    <p id="detalle"></p>
+    <canvas id="lienzo" hidden></canvas>
+    <div id="valorar" hidden>
+      <button data-v="correcto">Correcto</button>
+      <button data-v="falso_positivo">Marcó algo que no es bache</button>
+      <button data-v="bache_omitido">Le faltó un bache</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let imagen = null, archivo = null, prediccion = null;
+
+function dibujar(dets = []) {
+  const c = $("lienzo"), g = c.getContext("2d");
+  c.width = imagen.width; c.height = imagen.height; c.hidden = false;
+  g.drawImage(imagen, 0, 0);
+  const e = Math.max(imagen.width, imagen.height) / 640;
+  g.lineWidth = 3 * e; g.font = `bold ${15 * e}px sans-serif`; g.textBaseline = "top";
+  for (const d of dets) {
+    const [x1, y1, x2, y2] = d.bbox_xyxy, t = `bache ${d.confianza.toFixed(2)}`;
+    g.strokeStyle = g.fillStyle = "#f2b705";
+    g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const y = Math.max(0, y1 - 20 * e);
+    g.fillRect(x1, y, g.measureText(t).width + 8 * e, 20 * e);
+    g.fillStyle = "#1c2126"; g.fillText(t, x1 + 4 * e, y + 2 * e);
+  }
+}
+
+$("archivo").onchange = async ev => {
+  archivo = ev.target.files[0]; $("valorar").hidden = true; $("detalle").textContent = "";
+  if (!archivo) { $("detectar").disabled = true; return; }
+  try {
+    imagen = await createImageBitmap(archivo);
+    dibujar(); $("resumen").textContent = "Imagen lista"; $("detectar").disabled = false;
+  } catch { $("resumen").textContent = "El archivo no es una imagen válida"; $("detectar").disabled = true; }
+};
+$("umbral").oninput = ev => $("valor").textContent = Number(ev.target.value).toFixed(3);
+
+$("detectar").onclick = async () => {
+  $("detectar").disabled = true; $("resumen").textContent = "Analizando…";
+  try {
+    const f = new FormData(); f.append("file", archivo);
+    const r = await fetch(`/predict?conf=${$("umbral").value}`, { method: "POST", body: f });
+    const d = await r.json();
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Solicitud no válida");
+    prediccion = d.id; dibujar(d.detecciones);
+    const n = d.detecciones.length;
+    $("resumen").textContent = n === 1 ? "1 bache detectado" : `${n} baches detectados`;
+    $("detalle").textContent = `Modelo ${d.modelo} · ${d.ancho} × ${d.alto} px · ${d.tiempo_ms} ms`;
+    $("valorar").hidden = false;
+    document.querySelectorAll("#valorar button").forEach(b => b.disabled = false);
+  } catch (e) { $("resumen").textContent = "No se pudo analizar: " + e.message; }
+  $("detectar").disabled = false;
+};
+
+document.querySelectorAll("#valorar button").forEach(b => b.onclick = async () => {
+  const r = await fetch("/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prediccion, valoracion: b.dataset.v }) });
+  $("detalle").textContent = r.ok ? "Gracias, tu valoración quedó registrada." : "No se pudo registrar la valoración.";
+  if (r.ok) document.querySelectorAll("#valorar button").forEach(x => x.disabled = true);
+});
+</script>
+</body>
+</html>

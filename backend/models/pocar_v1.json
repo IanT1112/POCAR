@@ -1,0 +1,26 @@
+{
+  "version": "pocar_v1",
+  "experimento": "yolo11n_base-5",
+  "umbral": 0.324,
+  "sha256_pesos": "06c8dd801fcb9c45a5891729abb5126399369b82e240e1a1c4092af68ea226d8",
+  "sha256_args": "9a6cd0cebe0ca8e43010f73e64c8c9bb1fa02997bbaa7a452b2d53f8d25ca938",
+  "sha256_data": "ddc553913996ad516647c69660992f5efdb1f350c409941913deba07f4640792",
+  "sha256_particion": "1ecd9595795d0c03004c36958ed6c413c3bb45623cc9bcdfd57a2ffbb6344943",
+  "python": "3.12.10",
+  "ultralytics": "8.4.138",
+  "torch": "2.9.1+cu128",
+  "metricas_valid": {
+    "precision": 0.6642509627783639,
+    "recall": 0.5938528831557736,
+    "f1": 0.6270823361040427,
+    "mAP50": 0.645963880777704,
+    "mAP50_95": 0.33464793149750094
+  },
+  "metricas_test": {
+    "precision": 0.6602504469543559,
+    "recall": 0.6371681415929203,
+    "f1": 0.6485039662378362,
+    "mAP50": 0.6971426574608371,
+    "mAP50_95": 0.370397330375064
+  }
+}
