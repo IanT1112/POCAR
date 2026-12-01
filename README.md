@@ -64,3 +64,12 @@ Validación cruzada GroupKFold, validación de campo y construcción del contene
 ## Licencias
 
 Dataset: MIT según los archivos descargados de Roboflow. Ultralytics YOLO11: AGPL-3.0.
+
+## Demo en Streamlit
+
+Local (en un entorno virtual aparte): `pip install -r streamlit_app/requirements.txt` y
+`streamlit run streamlit_app/app.py`.
+
+Streamlit Community Cloud: archivo principal `streamlit_app/app.py`, Python 3.12.
+Usa `streamlit_app/pocar_v1.onnx`, exportado de `backend/models/pocar_v1.pt`; la
+equivalencia se comprueba con `ml/scripts/verificar_onnx.py`.
